@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="bn">
 <head>
 <meta charset="UTF-8">
@@ -151,6 +151,8 @@ body.dark .smart-link { color: #60a5fa; }
 .qa-reply-list { margin-top: 8px; padding-left: 10px; border-left: 2px solid var(--accent); }
 .qa-reply { background: var(--bg); padding: 7px 9px; border-radius: 7px; margin-top: 6px; font-size: 13px; }
 .mini-form input, .mini-form textarea, .mini-form select { width: 100%; padding: 9px 11px; margin: 5px 0; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--text); font-family: inherit; font-size: 13.5px; }
+.char-counter { font-size: 11.5px; color: var(--muted); text-align: right; margin-top: -2px; margin-bottom: 4px; }
+.privacy-note { font-size: 12px; color: var(--muted); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; margin-top: 8px; line-height: 1.55; }
 
 /* Collection Grid */
 .col-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
@@ -209,7 +211,7 @@ body.dark .smart-link { color: #60a5fa; }
 .cat-chip { background: var(--card); border: 1px solid var(--border); padding: 3px 9px; border-radius: 16px; font-size: 12px; display: inline-flex; align-items: center; gap: 6px; }
 .cat-chip button { background: #d32f2f; color: #fff; border: 0; width: 16px; height: 16px; border-radius: 50%; font-size: 10px; cursor: pointer; line-height: 1; }
 .btn-full { width: 100%; padding: 10px; border: 0; border-radius: 8px; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 6px; }
-.btn-publish { background: #0d3b36; color: #fff; } .btn-close-admin { background: var(--border); color: var(--text); } .btn-logout { background: #b91c1c; color: #fff; }
+.btn-publish { background: #0d3b36; color: #fff; } .btn-close-admin { background: var(--border); color: var(--text); } .btn-logout { background: #b91c1c; color: #fff; } .btn-backup { background: #1d4ed8; color: #fff; }
 .admin-list-item { display: flex; justify-content: space-between; align-items: flex-start; padding: 9px 10px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; margin-top: 7px; gap: 8px; font-size: 13px; }
 .admin-list-item button, .admin-list-item a { border: 0; padding: 4px 8px; border-radius: 5px; color: #fff; cursor: pointer; font-size: 11.5px; text-decoration: none; display: inline-block; font-family: inherit; }
 .cloud-status { font-size: 11.5px; color: var(--muted); background: var(--primary-light); padding: 3px 10px; border-radius: 12px; font-weight: 600; }
@@ -334,10 +336,12 @@ footer b { color: #f3c65f; font-size: 15px; }
         </h3>
         <div id="askQuestionForm" class="mini-form" style="display:none;background:var(--card);padding:10px;border-radius:10px;border:1px solid var(--accent);margin-bottom:12px;">
           <div style="font-size:12.5px;font-weight:700;color:var(--primary);margin-bottom:4px;">আপনার প্রশ্ন জমা দিন (অ্যাডমিন অনুমোদনের পর বোর্ডে প্রকাশ হবে):</div>
-          <input type="text" id="qaName" placeholder="আপনার নাম লিখুন">
+          <input type="text" id="qaName" maxlength="60" placeholder="আপনার নাম লিখুন (সর্বোচ্চ ৬০ অক্ষর)">
           <input type="email" id="qaEmail" placeholder="আপনার আসল @gmail.com ঠিকানা (বাধ্যতামূলক)">
-          <textarea id="qaQuestion" rows="3" placeholder="পড়াশোনা বা ক্যারিয়ার বিষয়ে আপনার প্রশ্নটি বিস্তারিত লিখুন..."></textarea>
+          <textarea id="qaQuestion" rows="3" maxlength="750" oninput="updateCharCount('qaQuestion', 'qaCharCount', 750)" placeholder="পড়াশোনা বা ক্যারিয়ার বিষয়ে আপনার প্রশ্নটি লিখুন (সর্বোচ্চ ৭৫০ অক্ষর)..."></textarea>
+          <div class="char-counter" id="qaCharCount">০ / ৭৫০ অক্ষর</div>
           <button class="btn-full btn-publish" id="qaSubmitBtn" onclick="submitUserQuestion()">প্রশ্ন জমা দিন</button>
+          <div class="privacy-note">🔒 <b>গোপনীয়তা তথ্য:</b> স্প্যাম প্রতিরোধ ও প্রয়োজনে যোগাযোগের জন্য আপনার জিমেইল নেওয়া হয়; এটি কখনোই ওয়েবসাইটে প্রকাশ করা হয় না—শুধুমাত্র অ্যাডমিন দেখতে পান।</div>
         </div>
         <div id="boardQaList"></div>
       </div>
@@ -371,18 +375,12 @@ footer b { color: #f3c65f; font-size: 15px; }
     </div>
     <p style="font-size:13.5px;color:var(--muted);margin-bottom:10px;">আপনার যেকোনো পরামর্শ, মতামত বা ব্যক্তিগত প্রশ্ন সরাসরি অ্যাডমিনকে পাঠান। এটি সম্পূর্ণ গোপন থাকবে—অন্য কোনো পাঠক তা দেখতে পাবেন না।</p>
     <div class="mini-form">
-      <input type="text" id="inbName" placeholder="আপনার নাম লিখুন">
+      <input type="text" id="inbName" maxlength="60" placeholder="আপনার নাম লিখুন (সর্বোচ্চ ৬০ অক্ষর)">
       <input type="email" id="inbEmail" placeholder="আপনার @gmail.com ঠিকানা (বাধ্যতামূলক)">
-      <textarea id="inbMsg" rows="4" placeholder="আপনার বার্তাটি এখানে লিখুন..."></textarea>
+      <textarea id="inbMsg" rows="4" maxlength="750" oninput="updateCharCount('inbMsg', 'inbCharCount', 750)" placeholder="আপনার বার্তাটি এখানে লিখুন (সর্বোচ্চ ৭৫০ অক্ষর)..."></textarea>
+      <div class="char-counter" id="inbCharCount">০ / ৭৫০ অক্ষর</div>
       <button class="btn-full btn-publish" id="inbSubmitBtn" onclick="sendInboxMessage()">বার্তা পাঠান</button>
-    </div>
-    <div style="margin-top:20px;border-top:1.5px solid var(--border);padding-top:14px;">
-      <h3 style="font-size:15.5px;color:var(--primary);margin-bottom:6px;">📩 আপনার পাঠানো বার্তা ও অ্যাডমিনের উত্তর দেখুন</h3>
-      <div style="display:flex;gap:6px;">
-        <input type="email" id="checkReplyEmail" placeholder="আপনার @gmail.com লিখে খুঁজুন..." style="flex:1;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-family:inherit;">
-        <button class="read-btn" onclick="loadUserInboxReplies()">উত্তর দেখুন</button>
-      </div>
-      <div id="userRepliesList" style="margin-top:10px;"></div>
+      <div class="privacy-note">🔒 <b>গোপনীয়তা তথ্য:</b> আপনার নাম, জিমেইল ও বার্তা শুধুমাত্র অ্যাডমিনের কাছেই পৌঁছাবে। প্রয়োজন হলে অ্যাডমিন আপনার জিমেইলে উত্তর পাঠাতে পারেন।</div>
     </div>
   </div>
 </div>
@@ -513,7 +511,7 @@ footer b { color: #f3c65f; font-size: 15px; }
     <button class="btn-full btn-publish" onclick="publishAnnouncement()">ঘোষণা প্রকাশ করুন</button>
     <div style="margin-top:10px;font-size:13px;font-weight:700;">প্রকাশিত ঘোষণাসমূহ (পিন / মুছুন):</div>
     <div id="adminAnnouncementsList"></div>
-    <div style="margin-top:12px;font-size:13px;font-weight:700;color:#b45309;">অপেক্ষমাণ ও প্রকাশিত প্রশ্নোত্তর (অনুমোদন / পিন / মুছুন):</div>
+    <div style="margin-top:12px;font-size:13px;font-weight:700;color:#b45309;">অপেক্ষমাণ ও প্রকাশিত প্রশ্নোত্তর (অনুমোদন / উত্তর / পিন / মুছুন):</div>
     <div id="adminQaList"></div>
   </div>
 
@@ -550,6 +548,14 @@ footer b { color: #f3c65f; font-size: 15px; }
     <div id="adminPostList"></div>
   </div>
 
+  <!-- 9. Full Database JSON Backup -->
+  <div class="admin-section">
+    <div class="admin-section-title">৯. সম্পূর্ণ ডেটাবেস ব্যাকআপ (JSON ফাইল)</div>
+    <p style="font-size:12.5px;color:var(--muted);margin-bottom:6px;">আপনার সব লেখা, প্রশ্নোত্তর, ইনবক্স, ঘোষণা, সংগ্রহ ও সেটিংস এক ক্লিকে একটি JSON ফাইলে ডাউনলোড করে নিরাপদে সংরক্ষণ করুন।</p>
+    <button class="btn-full btn-backup" id="backupBtn" onclick="downloadBackupJson()">📥 সম্পূর্ণ ব্যাকআপ ডাউনলোড করুন (JSON)</button>
+    <div id="backupStatus" style="font-size:12px;color:var(--primary);text-align:center;font-weight:600;margin-top:5px;"></div>
+  </div>
+
   <div style="display:flex;gap:8px;margin-top:14px;">
     <button class="btn-full btn-close-admin" style="margin-top:0;" onclick="hideAdmin()">প্যানেল বন্ধ করুন</button>
     <button class="btn-full btn-logout" style="margin-top:0;" onclick="logoutAdmin()">লগআউট করুন</button>
@@ -561,7 +567,7 @@ footer b { color: #f3c65f; font-size: 15px; }
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, query, orderBy, limit, where, onSnapshot, increment, arrayUnion } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, query, orderBy, limit, where, onSnapshot, increment, arrayUnion, writeBatch } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyALJtM2GV-jcWyTYlUlWiKi3ohD-qtzuB0",
@@ -572,6 +578,11 @@ const firebaseConfig = {
   appId: "1:506710390692:web:2512e7845dc64c7c077331",
   measurementId: "G-Z51R3MR2WP"
 };
+
+const ADMIN_UIDS = [
+  "IZOLkLnCK4MjR1Cn02JcQIHS2j93",
+  "HCbvWiwN25fuXT5NssLbvc5g9NH3"
+];
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -601,6 +612,7 @@ let hasCloudPosts = false;
 let allAds = [];
 let allAnnouncements = [];
 let allQaItems = [];
+let qaContactsMap = {};
 let allCollections = [];
 let allInboxMsgs = [];
 let currentBani = "পড়ো তোমার প্রতিপালকের নামে, যিনি সৃষ্টি করেছেন।";
@@ -626,8 +638,17 @@ const PAGE_STEP = 10;
 let visibleLimit = PAGE_STEP;
 let cloudQueryLimit = 20;
 let unsubscribePosts = null;
+let unsubQaBoard = null;
+let unsubQaContacts = null;
+let unsubInbox = null;
 let initialUrlPostChecked = false;
 
+function isAuthorizedAdmin(user) {
+  return Boolean(user && ADMIN_UIDS.includes(user.uid));
+}
+function isSafeDocId(id) {
+  return /^[A-Za-z0-9_-]{1,128}$/.test(String(id || ""));
+}
 function getActivePosts() { return hasCloudPosts ? cloudPosts : SAMPLE_POSTS; }
 function getPostShareUrl(postId) {
   const base = location.origin + location.pathname;
@@ -638,6 +659,14 @@ function escapeHtml(str) {
 }
 function isValidGmail(email) {
   return /^[a-zA-Z0-9._%+-]+@gmail\.com$/i.test((email || "").trim());
+}
+function updateCharCount(inputId, counterId, maxLen) {
+  const el = document.getElementById(inputId);
+  const counter = document.getElementById(counterId);
+  if (!el || !counter) return;
+  const len = el.value.length;
+  counter.innerText = `${len} / ${maxLen} অক্ষর`;
+  counter.style.color = len >= maxLen ? "#d32f2f" : "var(--muted)";
 }
 
 /* Smart Link & Social Icon Formatter */
@@ -657,7 +686,6 @@ function getSocialPillHtml(url, customLabel) {
 
 function formatRichParagraph(rawText) {
   let safe = escapeHtml(rawText);
-  // 1. Parse Markdown links: [Label](https://...)
   safe = safe.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label, url) => {
     const rawUrl = url.replace(/&amp;/g, "&");
     if (/youtube\.com|youtu\.be|facebook\.com|fb\.com|wa\.me|whatsapp\.com/i.test(rawUrl)) {
@@ -665,7 +693,6 @@ function formatRichParagraph(rawText) {
     }
     return `<a href="${escapeHtml(rawUrl)}" target="_blank" rel="noopener" class="smart-link">${label}</a>`;
   });
-  // 2. Parse standalone raw URLs not already inside href="..."
   safe = safe.replace(/(^|\s)(https?:\/\/[^\s<]+)/g, (_, prefix, url) => {
     const rawUrl = url.replace(/&amp;/g, "&");
     return prefix + getSocialPillHtml(rawUrl, "");
@@ -704,12 +731,6 @@ function switchMainView(viewName) {
   } else if (viewName === "inbox") {
     document.getElementById("inboxView").classList.add("active");
     document.getElementById("nav-inbox").classList.add("active-nav");
-    const savedEmail = localStorage.getItem("md_user_gmail") || "";
-    if (savedEmail) {
-      document.getElementById("inbEmail").value = savedEmail;
-      document.getElementById("checkReplyEmail").value = savedEmail;
-      loadUserInboxReplies();
-    }
   } else if (viewName === "about") {
     document.getElementById("aboutView").classList.add("active");
     document.getElementById("nav-about").classList.add("active-nav");
@@ -730,6 +751,7 @@ function getBookmarks() {
 }
 function toggleBookmark(id, e) {
   if (e) e.stopPropagation();
+  if (!isSafeDocId(id)) return;
   let bms = getBookmarks();
   if (bms.includes(id)) bms = bms.filter(x => x !== id);
   else bms.push(id);
@@ -743,7 +765,7 @@ function getUserVotes() {
 }
 async function reactToPost(postId, type, e) {
   if (e) e.stopPropagation();
-  if (!postId || postId.startsWith("sample_")) {
+  if (!isSafeDocId(postId) || postId.startsWith("sample_")) {
     alert("নমুনা লেখায় ভোট সংরক্ষণ হয় না; আপনার প্রকাশিত লেখায় পাঠকরা ভোট দিতে পারবেন।");
     return;
   }
@@ -901,39 +923,40 @@ function renderPosts() {
 
   let adIdx = 0;
   container.innerHTML = visiblePosts.map((p, i) => {
-    const isSaved = bms.includes(p.id);
-    const myVote = votes[p.id];
+    const safeId = isSafeDocId(p.id) ? p.id : "";
+    const isSaved = bms.includes(safeId);
+    const myVote = votes[safeId];
     const likeCount = p.likes || 0;
     const dislikeCount = p.dislikes || 0;
     const imgUrl = escapeHtml(p.img || DEFAULT_IMG);
     const safeTitle = escapeHtml(p.title);
     const plainContent = (p.content || "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/\s+/g, ' ');
     const excerpt = escapeHtml(plainContent.substring(0, 130)) + (plainContent.length > 130 ? "..." : "");
-    const postLink = getPostShareUrl(p.id);
+    const postLink = getPostShareUrl(safeId);
     const shareUrl = encodeURIComponent(postLink);
     const shareText = encodeURIComponent(p.title + " - Make Dreams\n" + postLink);
 
     let html = `
       <div class="card">
-        <img class="card-img" src="${imgUrl}" onerror="this.src='${DEFAULT_IMG}'" onclick="openReader('${p.id}')" alt="${safeTitle}">
+        <img class="card-img" src="${imgUrl}" onerror="this.src='${DEFAULT_IMG}'" onclick="openReader('${safeId}')" alt="${safeTitle}">
         <div class="card-body">
           <div class="meta">
             <span>📅 ${escapeHtml(p.date)} • ⏱ ${calcReadTime(p.content)}</span>
-            <button class="bm-btn ${isSaved ? 'saved' : ''}" onclick="toggleBookmark('${p.id}', event)">🔖 ${isSaved ? 'সংরক্ষিত' : ''}</button>
+            <button class="bm-btn ${isSaved ? 'saved' : ''}" onclick="toggleBookmark('${safeId}', event)">🔖 ${isSaved ? 'সংরক্ষিত' : ''}</button>
           </div>
-          <div class="card-title" onclick="openReader('${p.id}')">${safeTitle}</div>
+          <div class="card-title" onclick="openReader('${safeId}')">${safeTitle}</div>
           <div class="card-excerpt">${excerpt}</div>
           <div class="tags">${(p.cats || []).map(t => `<span>#${escapeHtml(t)}</span>`).join("")}</div>
           <div class="card-actions">
-            <button class="read-btn" onclick="openReader('${p.id}')">${bn ? 'বিস্তারিত পড়ুন →' : 'Read More →'}</button>
+            <button class="read-btn" onclick="openReader('${safeId}')">${bn ? 'বিস্তারিত পড়ুন →' : 'Read More →'}</button>
             <div class="react-group">
-              <button class="react-btn ${myVote === 'like' ? 'voted-like' : ''}" onclick="reactToPost('${p.id}', 'like', event)">👍 ${likeCount}</button>
-              <button class="react-btn ${myVote === 'dislike' ? 'voted-dislike' : ''}" onclick="reactToPost('${p.id}', 'dislike', event)">👎 ${dislikeCount}</button>
+              <button class="react-btn ${myVote === 'like' ? 'voted-like' : ''}" onclick="reactToPost('${safeId}', 'like', event)">👍 ${likeCount}</button>
+              <button class="react-btn ${myVote === 'dislike' ? 'voted-dislike' : ''}" onclick="reactToPost('${safeId}', 'dislike', event)">👎 ${dislikeCount}</button>
             </div>
             <div class="share">
               <a class="fb" href="https://www.facebook.com/sharer/sharer.php?u=${shareUrl}" target="_blank" rel="noopener">Facebook</a>
               <a class="wa" href="https://wa.me/?text=${shareText}" target="_blank" rel="noopener">WhatsApp</a>
-              <button class="cp" onclick="copyShareLink('${safeTitle.replace(/'/g, "\\'")}', '${p.id}')">Copy</button>
+              <button class="cp" onclick="copyShareLink('${safeTitle.replace(/'/g, "\\'")}', '${safeId}')">Copy</button>
             </div>
           </div>
         </div>
@@ -950,11 +973,12 @@ function renderPosts() {
 function buildArticleBodyWithInlineRelated(content, relatedPost) {
   const paragraphs = (content || "").split(/\n+/).map(s => s.trim()).filter(Boolean);
   if (paragraphs.length === 0) return "";
+  const relId = relatedPost && isSafeDocId(relatedPost.id) ? relatedPost.id : "";
   return paragraphs.map((para, idx) => {
     let html = `<p>${formatRichParagraph(para)}</p>`;
-    if (idx === 1 && paragraphs.length >= 3 && relatedPost) {
+    if (idx === 1 && paragraphs.length >= 3 && relId) {
       html += `
-        <div class="inline-related" onclick="openReader('${relatedPost.id}')">
+        <div class="inline-related" onclick="openReader('${relId}')">
           <span class="ir-badge">আরও পড়ুন</span>
           <span class="ir-title">${escapeHtml(relatedPost.title)} →</span>
         </div>`;
@@ -964,30 +988,35 @@ function buildArticleBodyWithInlineRelated(content, relatedPost) {
 }
 
 function renderRecCards(list) {
-  return list.map(item => `
-    <div class="rec-card" onclick="openReader('${item.id}')">
-      <img src="${escapeHtml(item.img || DEFAULT_IMG)}" onerror="this.src='${DEFAULT_IMG}'" alt="${escapeHtml(item.title)}">
-      <div class="rec-card-body">
-        <div class="rec-card-title">${escapeHtml(item.title)}</div>
-        <div class="rec-card-meta">📅 ${escapeHtml(item.date)}</div>
-      </div>
-    </div>`).join("");
+  return list.map(item => {
+    const safeId = isSafeDocId(item.id) ? item.id : "";
+    return `
+      <div class="rec-card" onclick="openReader('${safeId}')">
+        <img src="${escapeHtml(item.img || DEFAULT_IMG)}" onerror="this.src='${DEFAULT_IMG}'" alt="${escapeHtml(item.title)}">
+        <div class="rec-card-body">
+          <div class="rec-card-title">${escapeHtml(item.title)}</div>
+          <div class="rec-card-meta">📅 ${escapeHtml(item.date)}</div>
+        </div>
+      </div>`;
+  }).join("");
 }
 
 function updateModalReactionButtons(p) {
   const votes = getUserVotes();
-  const myVote = votes[p.id];
+  const safeId = isSafeDocId(p.id) ? p.id : "";
+  const myVote = votes[safeId];
   const el = document.getElementById("mReactGroup");
   if (!el) return;
   el.innerHTML = `
-    <button class="react-btn ${myVote === 'like' ? 'voted-like' : ''}" onclick="reactToPost('${p.id}', 'like', event)">👍 উপকারী হয়েছে (${p.likes || 0})</button>
-    <button class="react-btn ${myVote === 'dislike' ? 'voted-dislike' : ''}" onclick="reactToPost('${p.id}', 'dislike', event)">👎 (${p.dislikes || 0})</button>`;
+    <button class="react-btn ${myVote === 'like' ? 'voted-like' : ''}" onclick="reactToPost('${safeId}', 'like', event)">👍 উপকারী হয়েছে (${p.likes || 0})</button>
+    <button class="react-btn ${myVote === 'dislike' ? 'voted-dislike' : ''}" onclick="reactToPost('${safeId}', 'dislike', event)">👎 (${p.dislikes || 0})</button>`;
 }
 
 async function openReader(postId, skipHistory = false) {
+  if (!isSafeDocId(postId)) return;
   const allPosts = getActivePosts();
   let p = allPosts.find(item => item.id === postId);
-  if (!p && postId && !postId.startsWith("sample_")) {
+  if (!p && !postId.startsWith("sample_")) {
     try {
       const snap = await getDoc(doc(db, "posts", postId));
       if (snap.exists()) p = { id: snap.id, ...snap.data() };
@@ -1022,14 +1051,15 @@ async function openReader(postId, skipHistory = false) {
 
   updateModalReactionButtons(p);
 
-  const postLink = getPostShareUrl(p.id);
+  const safeId = isSafeDocId(p.id) ? p.id : "";
+  const postLink = getPostShareUrl(safeId);
   const shareUrl = encodeURIComponent(postLink);
   const shareText = encodeURIComponent(p.title + " - Make Dreams\n" + postLink);
   const safeTitle = escapeHtml(p.title).replace(/'/g, "\\'");
   document.getElementById("mShare").innerHTML = `
     <a class="fb" href="https://www.facebook.com/sharer/sharer.php?u=${shareUrl}" target="_blank" rel="noopener">Facebook</a>
     <a class="wa" href="https://wa.me/?text=${shareText}" target="_blank" rel="noopener">WhatsApp</a>
-    <button class="cp" onclick="copyShareLink('${safeTitle}', '${p.id}')">Copy</button>`;
+    <button class="cp" onclick="copyShareLink('${safeTitle}', '${safeId}')">Copy</button>`;
 
   const readerAds = allAds.filter(a => a.position === "reader");
   document.getElementById("readerAdContainer").innerHTML = readerAds.map(buildAdHtml).join("");
@@ -1101,9 +1131,11 @@ function toggleAskForm() {
 }
 async function submitUserQuestion() {
   const name = document.getElementById("qaName").value.trim();
-  const email = document.getElementById("qaEmail").value.trim();
+  const email = document.getElementById("qaEmail").value.trim().toLowerCase();
   const qText = document.getElementById("qaQuestion").value.trim();
   if (!name || !qText) { alert("অনুগ্রহ করে আপনার নাম এবং প্রশ্নটি লিখুন।"); return; }
+  if (name.length > 60) { alert("নাম সর্বোচ্চ ৬০ অক্ষরের মধ্যে লিখুন।"); return; }
+  if (qText.length < 5 || qText.length > 750) { alert("প্রশ্ন ৫ থেকে ৭৫০ অক্ষরের মধ্যে লিখুন।"); return; }
   if (!isValidGmail(email)) { alert("সঠিক @gmail.com ঠিকানা দেওয়া বাধ্যতামূলক!"); return; }
 
   const btn = document.getElementById("qaSubmitBtn");
@@ -1111,13 +1143,21 @@ async function submitUserQuestion() {
   btn.innerText = "জমা হচ্ছে...";
   try {
     const today = new Date().toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' });
-    await addDoc(collection(db, "qa_board"), {
-      name, email, question: qText, date: today,
-      approved: false, pinned: false, replies: [], createdAt: Date.now()
+    const now = Date.now();
+    const qaRef = doc(collection(db, "qa_board"));
+    const batch = writeBatch(db);
+    batch.set(qaRef, {
+      name, question: qText, date: today,
+      approved: false, pinned: false, replies: [], createdAt: now
     });
+    batch.set(doc(db, "qa_contacts", qaRef.id), {
+      email, createdAt: now
+    });
+    await batch.commit();
     document.getElementById("qaName").value = "";
     document.getElementById("qaEmail").value = "";
     document.getElementById("qaQuestion").value = "";
+    updateCharCount("qaQuestion", "qaCharCount", 750);
     document.getElementById("askQuestionForm").style.display = "none";
     alert("✅ আপনার প্রশ্ন জমা হয়েছে! অ্যাডমিন অনুমোদন করলে এটি বোর্ডে দেখা যাবে।");
   } catch (err) {
@@ -1129,32 +1169,31 @@ async function submitUserQuestion() {
 }
 
 function toggleReplyBox(qaId) {
+  if (!isSafeDocId(qaId)) return;
   const el = document.getElementById("replyBox_" + qaId);
   if (el) el.style.display = el.style.display === "none" ? "block" : "none";
 }
 
-async function submitQaReply(qaId) {
-  const name = document.getElementById("repName_" + qaId).value.trim();
-  const email = document.getElementById("repEmail_" + qaId).value.trim();
-  const text = document.getElementById("repText_" + qaId).value.trim();
-  if (!name || !text) { alert("নাম এবং উত্তর লিখুন।"); return; }
-  if (!isValidGmail(email)) { alert("উত্তর দেওয়ার জন্য সঠিক @gmail.com ঠিকানা বাধ্যতামূলক!"); return; }
-
+async function submitAdminQaReply(qaId, inputId) {
+  if (!isAuthorizedAdmin(currentUser) || !isSafeDocId(qaId)) return;
+  const inp = document.getElementById(inputId);
+  const text = inp ? inp.value.trim() : "";
+  if (!text) { alert("উত্তর লিখুন।"); return; }
   const today = new Date().toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' });
   try {
     await updateDoc(doc(db, "qa_board", qaId), {
       replies: arrayUnion({
-        name, email, text, date: today, isAdmin: Boolean(currentUser), createdAt: Date.now()
+        name: "অ্যাডমিন", text, date: today, isAdmin: true, createdAt: Date.now()
       })
     });
-    alert("✅ আপনার উত্তর যুক্ত হয়েছে!");
+    if (inp) inp.value = "";
+    alert("✅ অ্যাডমিনের উত্তর প্রকাশ হয়েছে!");
   } catch (err) {
     alert("উত্তর যোগ করতে সমস্যা হয়েছে: " + err.message);
   }
 }
 
 function renderBoardView() {
-  // Left Column: Admin Announcements (Pinned first)
   const sortedNotices = [...allAnnouncements].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.createdAt || 0) - (a.createdAt || 0));
   const annEl = document.getElementById("boardAnnouncementsList");
   annEl.innerHTML = sortedNotices.length === 0
@@ -1166,12 +1205,14 @@ function renderBoardView() {
         <div style="font-size:11px;color:var(--muted);margin-top:5px;">📅 ${escapeHtml(n.date)}</div>
       </div>`).join("");
 
-  // Right Column: Approved User Q&A (Pinned first)
+  const isAdmin = isAuthorizedAdmin(currentUser);
   const approvedQa = allQaItems.filter(q => q.approved).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.createdAt || 0) - (a.createdAt || 0));
   const qaEl = document.getElementById("boardQaList");
   qaEl.innerHTML = approvedQa.length === 0
     ? `<div style="font-size:13px;color:var(--muted);">এখনো কোনো প্রশ্নোত্তর প্রকাশিত হয়নি। ওপরের "+ প্রশ্ন করুন" বাটনে চেপে প্রথম প্রশ্নটি করুন।</div>`
-    : approvedQa.map(q => `
+    : approvedQa.map(q => {
+      const safeId = isSafeDocId(q.id) ? q.id : "";
+      return `
       <div class="qa-item ${q.pinned ? 'pinned' : ''}">
         ${q.pinned ? `<div class="pin-tag">📌 পিন করা প্রশ্নোত্তর</div>` : ""}
         <div style="font-size:11.5px;color:var(--muted);">🙋 <b>${escapeHtml(q.name)}</b> • 📅 ${escapeHtml(q.date)}</div>
@@ -1183,14 +1224,14 @@ function renderBoardView() {
               <div style="margin-top:2px;">${formatRichParagraph(r.text)}</div>
             </div>`).join("")}
         </div>
-        <button style="background:var(--primary-light);color:var(--primary);border:0;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:700;cursor:pointer;margin-top:7px;" onclick="toggleReplyBox('${q.id}')">↩ উত্তর দিন</button>
-        <div id="replyBox_${q.id}" class="mini-form" style="display:none;margin-top:7px;">
-          <input type="text" id="repName_${q.id}" placeholder="আপনার নাম">
-          <input type="email" id="repEmail_${q.id}" placeholder="আপনার @gmail.com (বাধ্যতামূলক)">
-          <textarea id="repText_${q.id}" rows="2" placeholder="আপনার উত্তর লিখুন..."></textarea>
-          <button class="read-btn" onclick="submitQaReply('${q.id}')">উত্তর প্রকাশ করুন</button>
-        </div>
-      </div>`).join("");
+        ${isAdmin && safeId ? `
+          <button style="background:var(--primary-light);color:var(--primary);border:0;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:700;cursor:pointer;margin-top:7px;" onclick="toggleReplyBox('${safeId}')">↩ অ্যাডমিন উত্তর দিন</button>
+          <div id="replyBox_${safeId}" class="mini-form" style="display:none;margin-top:7px;">
+            <textarea id="boardRepText_${safeId}" rows="2" placeholder="অ্যাডমিনের উত্তর লিখুন..."></textarea>
+            <button class="read-btn" onclick="submitAdminQaReply('${safeId}', 'boardRepText_${safeId}')">উত্তর প্রকাশ করুন</button>
+          </div>` : ""}
+      </div>`;
+    }).join("");
 }
 
 /* Curated Collection & Gallery View */
@@ -1207,7 +1248,7 @@ function renderCollectionView() {
     ? `<div style="grid-column:1/-1;text-align:center;padding:25px;color:var(--muted);">এই বিভাগে এখনো কোনো সংগ্রহ যুক্ত করা হয়নি।</div>`
     : list.map(c => `
       <div class="col-card">
-        ${c.img ? `<img src="${escapeHtml(c.img)}" onerror="this.src='${DEFAULT_IMG}'" onclick="window.open('${escapeHtml(c.img)}','_blank')" alt="${escapeHtml(c.title)}">` : ""}
+        ${c.img ? `<img src="${escapeHtml(c.img)}" onerror="this.src='${DEFAULT_IMG}'" onclick="window.open('${escapeHtml(c.img)}','_blank','noopener')" alt="${escapeHtml(c.title)}">` : ""}
         <div class="col-card-body">
           <div>
             <span style="font-size:11px;background:var(--primary-light);color:var(--primary);padding:2px 8px;border-radius:10px;font-weight:700;">${escapeHtml(c.type)}</span>
@@ -1225,6 +1266,8 @@ async function sendInboxMessage() {
   const email = document.getElementById("inbEmail").value.trim().toLowerCase();
   const message = document.getElementById("inbMsg").value.trim();
   if (!name || !message) { alert("অনুগ্রহ করে আপনার নাম ও বার্তা লিখুন।"); return; }
+  if (name.length > 60) { alert("নাম সর্বোচ্চ ৬০ অক্ষরের মধ্যে লিখুন।"); return; }
+  if (message.length < 2 || message.length > 750) { alert("বার্তা ২ থেকে ৭৫০ অক্ষরের মধ্যে লিখুন।"); return; }
   if (!isValidGmail(email)) { alert("সঠিক @gmail.com ঠিকানা দেওয়া বাধ্যতামূলক!"); return; }
 
   const btn = document.getElementById("inbSubmitBtn");
@@ -1235,45 +1278,16 @@ async function sendInboxMessage() {
     await addDoc(collection(db, "inbox"), {
       name, email, message, reply: "", date: today, createdAt: Date.now()
     });
-    localStorage.setItem("md_user_gmail", email);
+    document.getElementById("inbName").value = "";
+    document.getElementById("inbEmail").value = "";
     document.getElementById("inbMsg").value = "";
-    document.getElementById("checkReplyEmail").value = email;
-    alert("✅ আপনার বার্তা গোপনে অ্যাডমিনের কাছে পৌঁছে গেছে!");
-    loadUserInboxReplies();
+    updateCharCount("inbMsg", "inbCharCount", 750);
+    alert("✅ আপনার বার্তা গোপনে অ্যাডমিনের কাছে পৌঁছে গেছে! আপনার জিমেইলে উত্তর আসতেও পারে।");
   } catch (err) {
     alert("বার্তা পাঠাতে সমস্যা হয়েছে: " + err.message);
   } finally {
     btn.disabled = false;
     btn.innerText = "বার্তা পাঠান";
-  }
-}
-
-async function loadUserInboxReplies() {
-  const email = document.getElementById("checkReplyEmail").value.trim().toLowerCase();
-  const box = document.getElementById("userRepliesList");
-  if (!isValidGmail(email)) {
-    box.innerHTML = `<div style="font-size:12.5px;color:#d32f2f;">সঠিক @gmail.com লিখে খুঁজুন।</div>`;
-    return;
-  }
-  box.innerHTML = `<div style="font-size:12.5px;color:var(--muted);">খোঁজা হচ্ছে...</div>`;
-  try {
-    const q = query(collection(db, "inbox"), where("email", "==", email));
-    const snap = await getDocs(q);
-    if (snap.empty) {
-      box.innerHTML = `<div style="font-size:13px;color:var(--muted);">এই জিমেইল থেকে পাঠানো কোনো বার্তা পাওয়া যায়নি।</div>`;
-      return;
-    }
-    const items = snap.docs.map(d => d.data()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-    box.innerHTML = items.map(m => `
-      <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px;margin-top:8px;font-size:13.5px;">
-        <div style="font-size:11px;color:var(--muted);">আপনার বার্তা (${escapeHtml(m.date)}):</div>
-        <div style="margin:3px 0 6px;">${escapeHtml(m.message)}</div>
-        ${m.reply
-          ? `<div style="background:var(--primary-light);border-left:3px solid var(--primary);padding:7px 9px;border-radius:6px;"><b>অ্যাডমিনের উত্তর:</b> ${escapeHtml(m.reply)}</div>`
-          : `<div style="font-size:12px;color:var(--muted);font-style:italic;">⏳ অ্যাডমিনের উত্তরের অপেক্ষায়...</div>`}
-      </div>`).join("");
-  } catch (err) {
-    box.innerHTML = `<div style="font-size:12.5px;color:#d32f2f;">ত্রুটি: ${escapeHtml(err.message)}</div>`;
   }
 }
 
@@ -1320,7 +1334,7 @@ function handleSecretTap() {
   tapTimer = setTimeout(() => { tapCount = 0; }, 2000);
   if (tapCount >= 3) {
     tapCount = 0;
-    if (currentUser) openAdmin();
+    if (isAuthorizedAdmin(currentUser)) openAdmin();
     else showLogin();
   }
 }
@@ -1337,7 +1351,12 @@ async function checkPass() {
   btn.disabled = true;
   msgEl.innerText = "";
   try {
-    await signInWithEmailAndPassword(auth, email, pass);
+    const cred = await signInWithEmailAndPassword(auth, email, pass);
+    if (!isAuthorizedAdmin(cred.user)) {
+      await signOut(auth);
+      msgEl.innerText = "এই অ্যাকাউন্টের অ্যাডমিন অনুমতি নেই!";
+      return;
+    }
     document.getElementById("loginBox").classList.remove("open");
     document.getElementById("passInput").value = "";
     openAdmin();
@@ -1352,7 +1371,7 @@ async function checkPass() {
 async function logoutAdmin() { await signOut(auth); hideAdmin(); alert("সফলভাবে লগআউট হয়েছে।"); }
 
 function openAdmin() {
-  if (!currentUser) { showLogin(); return; }
+  if (!isAuthorizedAdmin(currentUser)) { showLogin(); return; }
   const p = document.getElementById("adminPanel");
   p.classList.add("open");
   document.getElementById("baniInput").value = currentBani;
@@ -1411,7 +1430,7 @@ function resetAdminForm() {
 }
 
 async function publishPost() {
-  if (!currentUser) return;
+  if (!isAuthorizedAdmin(currentUser)) return;
   const t = document.getElementById("title").value.trim();
   const c = document.getElementById("content").value.trim();
   const imUrl = document.getElementById("img").value.trim();
@@ -1423,7 +1442,7 @@ async function publishPost() {
   btn.disabled = true;
   btn.innerText = "সেভ হচ্ছে...";
   try {
-    if (editId) {
+    if (editId && isSafeDocId(editId)) {
       const existing = cloudPosts.find(x => x.id === editId);
       const finalImg = uploadedPostImg || imUrl || (existing && existing.img) || DEFAULT_IMG;
       await updateDoc(doc(db, "posts", editId), { title: t, cats: checkedCats, content: c, img: finalImg });
@@ -1440,6 +1459,7 @@ async function publishPost() {
 }
 
 function editPost(id) {
+  if (!isSafeDocId(id)) return;
   const p = cloudPosts.find(x => x.id === id);
   if (!p) return;
   document.getElementById("editDocId").value = id;
@@ -1460,35 +1480,36 @@ function editPost(id) {
   document.getElementById("adminPanel").scrollIntoView({ behavior: "smooth" });
 }
 async function deletePost(id) {
+  if (!isAuthorizedAdmin(currentUser) || !isSafeDocId(id)) return;
   if (!confirm("আপনি কি নিশ্চিতভাবে এই লেখাটি মুছে ফেলতে চান?")) return;
   await deleteDoc(doc(db, "posts", id));
 }
 
 /* Bani, Tribute & About Admin Saves */
 async function saveBani() {
-  if (!currentUser) return;
+  if (!isAuthorizedAdmin(currentUser)) return;
   await setDoc(doc(db, "settings", "bani"), { text: document.getElementById("baniInput").value.trim() });
   alert("✅ বাণী সেভ হয়েছে!");
 }
 async function deleteBani() {
-  if (!currentUser) return;
+  if (!isAuthorizedAdmin(currentUser)) return;
   await setDoc(doc(db, "settings", "bani"), { text: "" });
   document.getElementById("baniInput").value = "";
   alert("✅ বাণী মুছে ফেলা হয়েছে!");
 }
 async function saveMenuTribute() {
-  if (!currentUser) return;
+  if (!isAuthorizedAdmin(currentUser)) return;
   await setDoc(doc(db, "settings", "menuTribute"), { text: document.getElementById("menuTributeInput").value.trim() });
   alert("✅ মেনুবার ট্রিবিউট সেভ হয়েছে!");
 }
 async function deleteMenuTribute() {
-  if (!currentUser) return;
+  if (!isAuthorizedAdmin(currentUser)) return;
   await setDoc(doc(db, "settings", "menuTribute"), { text: "" });
   document.getElementById("menuTributeInput").value = "";
   alert("✅ ট্রিবিউট মুছে ফেলা হয়েছে!");
 }
 async function saveAboutInfo() {
-  if (!currentUser) return;
+  if (!isAuthorizedAdmin(currentUser)) return;
   await setDoc(doc(db, "settings", "about"), {
     title: document.getElementById("aboutTitleInput").value.trim() || "ℹ️ আমাদের লক্ষ্য ও পরিচিতি",
     content: document.getElementById("aboutContentInput").value.trim()
@@ -1498,7 +1519,7 @@ async function saveAboutInfo() {
 
 /* Multi-Ads Admin Functions */
 async function publishAd() {
-  if (!currentUser) return;
+  if (!isAuthorizedAdmin(currentUser)) return;
   const title = document.getElementById("adTitle").value.trim();
   const img = uploadedAdImg || document.getElementById("adImgUrl").value.trim();
   const link = document.getElementById("adLink").value.trim();
@@ -1514,13 +1535,14 @@ async function publishAd() {
   alert("✅ বিজ্ঞাপন চালু হয়েছে!");
 }
 async function deleteAd(id) {
+  if (!isAuthorizedAdmin(currentUser) || !isSafeDocId(id)) return;
   if (!confirm("এই বিজ্ঞাপনটি কি বন্ধ ও মুছে ফেলতে চান?")) return;
   await deleteDoc(doc(db, "ads", id));
 }
 
 /* Collection & Gallery Admin Functions */
 async function publishCollection() {
-  if (!currentUser) return;
+  if (!isAuthorizedAdmin(currentUser)) return;
   const type = document.getElementById("colType").value;
   const title = document.getElementById("colTitle").value.trim();
   const img = uploadedColImg || document.getElementById("colImgUrl").value.trim();
@@ -1538,13 +1560,14 @@ async function publishCollection() {
   alert("✅ প্রিয় সংগ্রহে যুক্ত হয়েছে!");
 }
 async function deleteCollection(id) {
+  if (!isAuthorizedAdmin(currentUser) || !isSafeDocId(id)) return;
   if (!confirm("এই সংগ্রহটি মুছে ফেলতে চান?")) return;
   await deleteDoc(doc(db, "collections", id));
 }
 
 /* Notice & Q&A Board Admin Functions */
 async function publishAnnouncement() {
-  if (!currentUser) return;
+  if (!isAuthorizedAdmin(currentUser)) return;
   const text = document.getElementById("newNoticeText").value.trim();
   if (!text) return;
   const today = new Date().toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -1553,50 +1576,47 @@ async function publishAnnouncement() {
   alert("✅ ঘোষণা প্রকাশিত হয়েছে!");
 }
 async function togglePinAnnouncement(id, currentPin) {
-  if (!currentUser) return;
+  if (!isAuthorizedAdmin(currentUser) || !isSafeDocId(id)) return;
   await updateDoc(doc(db, "announcements", id), { pinned: !currentPin });
 }
 async function deleteAnnouncement(id) {
+  if (!isAuthorizedAdmin(currentUser) || !isSafeDocId(id)) return;
   if (!confirm("ঘোষণাটি মুছে ফেলতে চান?")) return;
   await deleteDoc(doc(db, "announcements", id));
 }
 async function approveQa(id) {
-  if (!currentUser) return;
+  if (!isAuthorizedAdmin(currentUser) || !isSafeDocId(id)) return;
   await updateDoc(doc(db, "qa_board", id), { approved: true });
 }
 async function togglePinQa(id, currentPin) {
-  if (!currentUser) return;
+  if (!isAuthorizedAdmin(currentUser) || !isSafeDocId(id)) return;
   await updateDoc(doc(db, "qa_board", id), { pinned: !currentPin });
 }
 async function deleteQa(id) {
-  if (!confirm("এই প্রশ্ন ও এর সব উত্তর মুছে ফেলতে চান?")) return;
+  if (!isAuthorizedAdmin(currentUser) || !isSafeDocId(id)) return;
+  if (!confirm("এই প্রশ্ন, এর কনট্যাক্ট জিমেইল ও সব উত্তর মুছে ফেলতে চান?")) return;
   await deleteDoc(doc(db, "qa_board", id));
+  try { await deleteDoc(doc(db, "qa_contacts", id)); } catch (e) {}
 }
 
 /* Private Inbox Admin Functions */
-async function replyToInbox(id) {
-  if (!currentUser) return;
-  const val = document.getElementById("inbReplyInp_" + id).value.trim();
-  if (!val) return;
-  await updateDoc(doc(db, "inbox", id), { reply: val, repliedAt: Date.now() });
-  alert("✅ উত্তর সেভ হয়েছে! প্রেরক ওয়েবসাইটের ইনবক্সে এটি দেখতে পাবেন।");
-}
 async function deleteInboxItem(id) {
+  if (!isAuthorizedAdmin(currentUser) || !isSafeDocId(id)) return;
   if (!confirm("এই মেসেজটি চিরতরে মুছে ফেলতে চান?")) return;
   await deleteDoc(doc(db, "inbox", id));
 }
 async function deleteAllInbox() {
-  if (!currentUser || allInboxMsgs.length === 0) return;
+  if (!isAuthorizedAdmin(currentUser) || allInboxMsgs.length === 0) return;
   if (!confirm(`আপনি কি নিশ্চিতভাবে সবগুলো (${allInboxMsgs.length}টি) মেসেজ মুছে সার্ভার খালি করতে চান?`)) return;
   for (const m of allInboxMsgs) {
-    await deleteDoc(doc(db, "inbox", m.id));
+    if (isSafeDocId(m.id)) await deleteDoc(doc(db, "inbox", m.id));
   }
   alert("✅ সব মেসেজ মুছে ফেলা হয়েছে!");
 }
 
 /* Category Admin Functions */
 async function addCategory() {
-  if (!currentUser) return;
+  if (!isAuthorizedAdmin(currentUser)) return;
   const inp = document.getElementById("newCatInput");
   const name = inp.value.trim();
   if (!name || categories.includes(name)) return;
@@ -1604,52 +1624,110 @@ async function addCategory() {
   inp.value = "";
 }
 async function removeCategory(index) {
-  if (!currentUser) return;
+  if (!isAuthorizedAdmin(currentUser)) return;
   if (!confirm(`"${categories[index]}" ক্যাটাগরিটি মুছে ফেলতে চান?`)) return;
   await setDoc(doc(db, "settings", "config"), { categories: categories.filter((_, i) => i !== index) });
+}
+
+/* Full Database JSON Backup Download */
+async function downloadBackupJson() {
+  if (!isAuthorizedAdmin(currentUser)) return;
+  const btn = document.getElementById("backupBtn");
+  const statusEl = document.getElementById("backupStatus");
+  btn.disabled = true;
+  btn.innerText = "ব্যাকআপ তৈরি হচ্ছে...";
+  statusEl.innerText = "ডেটাবেস থেকে সব তথ্য সংগ্রহ করা হচ্ছে...";
+  try {
+    const colNames = ["posts", "qa_board", "qa_contacts", "inbox", "settings", "ads", "announcements", "collections"];
+    const backupData = {
+      site: "Make Dreams - স্বপ্নীল যাত্রার সহায়িকা",
+      exportedAt: new Date().toISOString(),
+      collections: {}
+    };
+    for (const name of colNames) {
+      const snap = await getDocs(collection(db, name));
+      backupData.collections[name] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    }
+    const jsonStr = JSON.stringify(backupData, null, 2);
+    const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const dateStr = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `make-dreams-backup-${dateStr}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    statusEl.innerText = "✅ ব্যাকআপ JSON ফাইল সফলভাবে ডাউনলোড হয়েছে!";
+  } catch (err) {
+    statusEl.innerText = "❌ ব্যাকআপ নিতে সমস্যা হয়েছে: " + err.message;
+  } finally {
+    btn.disabled = false;
+    btn.innerText = "📥 সম্পূর্ণ ব্যাকআপ ডাউনলোড করুন (JSON)";
+  }
 }
 
 /* Render All Admin Lists */
 function renderAdminAllLists() {
   const posLabels = { top: "হোমপেজের ওপরে", feed: "লেখার মাঝখানে", reader: "আর্টিকেলের নিচে" };
-  document.getElementById("adminAdsList").innerHTML = allAds.map(a => `
-    <div class="admin-list-item">
-      <div style="flex:1;"><b>${escapeHtml(a.title || "ব্যানার বিজ্ঞাপন")}</b> <span style="font-size:11px;color:var(--primary);">(${posLabels[a.position] || a.position})</span></div>
-      <button style="background:#d32f2f;" onclick="deleteAd('${a.id}')">মুছুন</button>
-    </div>`).join("");
+  document.getElementById("adminAdsList").innerHTML = allAds.map(a => {
+    const safeId = isSafeDocId(a.id) ? a.id : "";
+    return `
+      <div class="admin-list-item">
+        <div style="flex:1;"><b>${escapeHtml(a.title || "ব্যানার বিজ্ঞাপন")}</b> <span style="font-size:11px;color:var(--primary);">(${posLabels[a.position] || a.position})</span></div>
+        <button style="background:#d32f2f;" onclick="deleteAd('${safeId}')">মুছুন</button>
+      </div>`;
+  }).join("");
 
-  document.getElementById("adminColList").innerHTML = allCollections.map(c => `
-    <div class="admin-list-item">
-      <div style="flex:1;"><b>[${escapeHtml(c.type)}]</b> ${escapeHtml(c.title)}</div>
-      <button style="background:#d32f2f;" onclick="deleteCollection('${c.id}')">মুছুন</button>
-    </div>`).join("");
+  document.getElementById("adminColList").innerHTML = allCollections.map(c => {
+    const safeId = isSafeDocId(c.id) ? c.id : "";
+    return `
+      <div class="admin-list-item">
+        <div style="flex:1;"><b>[${escapeHtml(c.type)}]</b> ${escapeHtml(c.title)}</div>
+        <button style="background:#d32f2f;" onclick="deleteCollection('${safeId}')">মুছুন</button>
+      </div>`;
+  }).join("");
 
-  document.getElementById("adminAnnouncementsList").innerHTML = allAnnouncements.map(n => `
-    <div class="admin-list-item">
-      <div style="flex:1;">${n.pinned ? "📌 " : ""}${escapeHtml(n.text)}</div>
-      <div style="display:flex;gap:4px;flex-shrink:0;">
-        <button style="background:#d97706;" onclick="togglePinAnnouncement('${n.id}', ${Boolean(n.pinned)})">${n.pinned ? "আনপিন" : "পিন"}</button>
-        <button style="background:#d32f2f;" onclick="deleteAnnouncement('${n.id}')">মুছুন</button>
-      </div>
-    </div>`).join("");
-
-  document.getElementById("adminQaList").innerHTML = allQaItems.map(q => `
-    <div class="admin-list-item" style="flex-direction:column;">
-      <div style="width:100%;display:flex;justify-content:space-between;gap:6px;">
-        <div><b>${escapeHtml(q.name)}</b> (${escapeHtml(q.email)}) ${q.approved ? "✅" : "⏳ অপেক্ষমাণ"}</div>
+  document.getElementById("adminAnnouncementsList").innerHTML = allAnnouncements.map(n => {
+    const safeId = isSafeDocId(n.id) ? n.id : "";
+    return `
+      <div class="admin-list-item">
+        <div style="flex:1;">${n.pinned ? "📌 " : ""}${escapeHtml(n.text)}</div>
         <div style="display:flex;gap:4px;flex-shrink:0;">
-          ${!q.approved ? `<button style="background:#16a34a;" onclick="approveQa('${q.id}')">প্রকাশ করুন</button>` : ""}
-          <button style="background:#d97706;" onclick="togglePinQa('${q.id}', ${Boolean(q.pinned)})">${q.pinned ? "আনপিন" : "পিন"}</button>
-          <button style="background:#d32f2f;" onclick="deleteQa('${q.id}')">মুছুন</button>
+          <button style="background:#d97706;" onclick="togglePinAnnouncement('${safeId}', ${Boolean(n.pinned)})">${n.pinned ? "আনপিন" : "পিন"}</button>
+          <button style="background:#d32f2f;" onclick="deleteAnnouncement('${safeId}')">মুছুন</button>
         </div>
-      </div>
-      <div style="margin-top:4px;font-size:12.5px;">${escapeHtml(q.question)}</div>
-    </div>`).join("");
+      </div>`;
+  }).join("");
+
+  document.getElementById("adminQaList").innerHTML = allQaItems.map(q => {
+    const safeId = isSafeDocId(q.id) ? q.id : "";
+    const contactEmail = qaContactsMap[q.id] || q.email || "ইমেইল সংরক্ষিত নেই";
+    return `
+      <div class="admin-list-item" style="flex-direction:column;">
+        <div style="width:100%;display:flex;justify-content:space-between;gap:6px;">
+          <div><b>${escapeHtml(q.name)}</b> (<span style="color:var(--primary);">${escapeHtml(contactEmail)}</span>) ${q.approved ? "✅" : "⏳ অপেক্ষমাণ"}</div>
+          <div style="display:flex;gap:4px;flex-shrink:0;">
+            ${!q.approved ? `<button style="background:#16a34a;" onclick="approveQa('${safeId}')">প্রকাশ করুন</button>` : ""}
+            <button style="background:#d97706;" onclick="togglePinQa('${safeId}', ${Boolean(q.pinned)})">${q.pinned ? "আনপিন" : "পিন"}</button>
+            <button style="background:#d32f2f;" onclick="deleteQa('${safeId}')">মুছুন</button>
+          </div>
+        </div>
+        <div style="margin-top:4px;font-size:12.5px;">${escapeHtml(q.question)}</div>
+        ${(q.replies || []).length > 0 ? `<div style="margin-top:4px;font-size:12px;color:var(--primary);"><b>প্রকাশিত উত্তর (${q.replies.length}টি):</b> ${escapeHtml(q.replies[q.replies.length - 1].text)}</div>` : ""}
+        <div style="width:100%;display:flex;gap:5px;margin-top:6px;">
+          <input type="text" id="adminQaRepInp_${safeId}" placeholder="অ্যাডমিনের উত্তর লিখুন..." style="margin:0;padding:6px 9px;font-size:12.5px;">
+          <button style="background:#0d3b36;flex-shrink:0;" onclick="submitAdminQaReply('${safeId}', 'adminQaRepInp_${safeId}')">উত্তর প্রকাশ</button>
+        </div>
+      </div>`;
+  }).join("");
 
   document.getElementById("adminInboxCount").innerText = allInboxMsgs.length;
   document.getElementById("adminInboxList").innerHTML = allInboxMsgs.length === 0
     ? `<div style="font-size:12.5px;color:var(--muted);padding:6px;">ইনবক্সে কোনো বার্তা নেই।</div>`
     : allInboxMsgs.map(m => {
+      const safeId = isSafeDocId(m.id) ? m.id : "";
       const mailSubject = encodeURIComponent("Make Dreams - আপনার বার্তার উত্তর");
       const mailBody = encodeURIComponent(`আসসালামু আলাইকুম ${m.name},\n\nআপনার বার্তা: "${m.message}"\n\nউত্তর: `);
       return `
@@ -1658,28 +1736,27 @@ function renderAdminAllLists() {
             <div><b>${escapeHtml(m.name)}</b> • <span style="color:var(--primary);">${escapeHtml(m.email)}</span></div>
             <div style="display:flex;gap:4px;flex-shrink:0;">
               <a style="background:#2563eb;" href="mailto:${escapeHtml(m.email)}?subject=${mailSubject}&body=${mailBody}">Gmail-এ উত্তর</a>
-              <button style="background:#d32f2f;" onclick="deleteInboxItem('${m.id}')">মুছুন</button>
+              <button style="background:#d32f2f;" onclick="deleteInboxItem('${safeId}')">মুছুন</button>
             </div>
           </div>
           <div style="margin:5px 0;font-size:13px;">${escapeHtml(m.message)}</div>
-          <div style="width:100%;display:flex;gap:5px;">
-            <input type="text" id="inbReplyInp_${m.id}" value="${escapeHtml(m.reply || '')}" placeholder="ওয়েবসাইট ইনবক্সে উত্তর লিখুন..." style="margin:0;padding:6px 9px;font-size:12.5px;">
-            <button style="background:#0d3b36;flex-shrink:0;" onclick="replyToInbox('${m.id}')">উত্তর সেভ</button>
-          </div>
         </div>`;
     }).join("");
 
   const listEl = document.getElementById("adminPostList");
   listEl.innerHTML = !hasCloudPosts
     ? `<div style="font-size:12.5px;color:var(--muted);padding:6px;">ক্লাউডে এখনো আপনার নিজস্ব লেখা যোগ করা হয়নি।</div>`
-    : cloudPosts.map((p, idx) => `
-      <div class="admin-list-item">
-        <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${idx + 1}. ${escapeHtml(p.title)} <b style="color:var(--primary);font-size:11.5px;">(👍 ${p.likes || 0} | 👎 ${p.dislikes || 0})</b></span>
-        <div style="display:flex;gap:5px;flex-shrink:0;">
-          <button style="background:#1976d2;" onclick="editPost('${p.id}')">এডিট</button>
-          <button style="background:#d32f2f;" onclick="deletePost('${p.id}')">মুছুন</button>
-        </div>
-      </div>`).join("");
+    : cloudPosts.map((p, idx) => {
+      const safeId = isSafeDocId(p.id) ? p.id : "";
+      return `
+        <div class="admin-list-item">
+          <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${idx + 1}. ${escapeHtml(p.title)} <b style="color:var(--primary);font-size:11.5px;">(👍 ${p.likes || 0} | 👎 ${p.dislikes || 0})</b></span>
+          <div style="display:flex;gap:5px;flex-shrink:0;">
+            <button style="background:#1976d2;" onclick="editPost('${safeId}')">এডিট</button>
+            <button style="background:#d32f2f;" onclick="deletePost('${safeId}')">মুছুন</button>
+          </div>
+        </div>`;
+    }).join("");
 }
 
 function toggleLang() {
@@ -1697,9 +1774,50 @@ function toggleDark() {
 }
 
 /* Realtime Cloud Listeners */
+function subscribeQaBoard(isAdmin) {
+  if (unsubQaBoard) unsubQaBoard();
+  const q = isAdmin
+    ? query(collection(db, "qa_board"), orderBy("createdAt", "desc"))
+    : query(collection(db, "qa_board"), where("approved", "==", true));
+  unsubQaBoard = onSnapshot(q, (snap) => {
+    allQaItems = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderBoardView();
+    if (isAuthorizedAdmin(currentUser)) renderAdminAllLists();
+  });
+}
+
+function subscribeAdminData() {
+  if (unsubInbox) unsubInbox();
+  unsubInbox = onSnapshot(query(collection(db, "inbox"), orderBy("createdAt", "desc")), (snap) => {
+    allInboxMsgs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    if (isAuthorizedAdmin(currentUser)) renderAdminAllLists();
+  });
+  if (unsubQaContacts) unsubQaContacts();
+  unsubQaContacts = onSnapshot(collection(db, "qa_contacts"), (snap) => {
+    qaContactsMap = {};
+    snap.docs.forEach(d => { qaContactsMap[d.id] = d.data().email || ""; });
+    if (isAuthorizedAdmin(currentUser)) renderAdminAllLists();
+  });
+}
+
 onAuthStateChanged(auth, (user) => {
+  if (user && !isAuthorizedAdmin(user)) {
+    signOut(auth);
+    currentUser = null;
+    subscribeQaBoard(false);
+    return;
+  }
   currentUser = user;
-  if (user) subscribeAdminInbox();
+  if (isAuthorizedAdmin(user)) {
+    subscribeQaBoard(true);
+    subscribeAdminData();
+  } else {
+    if (unsubInbox) { unsubInbox(); unsubInbox = null; }
+    if (unsubQaContacts) { unsubQaContacts(); unsubQaContacts = null; }
+    allInboxMsgs = [];
+    qaContactsMap = {};
+    subscribeQaBoard(false);
+  }
 });
 
 function checkInitialSharedPost() {
@@ -1728,7 +1846,7 @@ function subscribeToPosts() {
       const updatedOpen = cloudPosts.find(x => x.id === currentOpenPost.id);
       if (updatedOpen) updateModalReactionButtons(updatedOpen);
     }
-    if (currentUser) renderAdminAllLists();
+    if (isAuthorizedAdmin(currentUser)) renderAdminAllLists();
     checkInitialSharedPost();
   }, () => {
     document.getElementById("cloudStatus").innerText = "☁️ অফলাইন মোড";
@@ -1737,6 +1855,7 @@ function subscribeToPosts() {
   });
 }
 subscribeToPosts();
+subscribeQaBoard(false);
 
 onSnapshot(doc(db, "settings", "bani"), (snap) => {
   if (snap.exists() && typeof snap.data().text === "string") currentBani = snap.data().text;
@@ -1763,32 +1882,18 @@ onSnapshot(query(collection(db, "ads"), orderBy("createdAt", "desc")), (snap) =>
   allAds = snap.docs.map(d => ({ id: d.id, ...d.data() }));
   renderTopAds();
   renderPosts();
-  if (currentUser) renderAdminAllLists();
+  if (isAuthorizedAdmin(currentUser)) renderAdminAllLists();
 });
 onSnapshot(query(collection(db, "announcements"), orderBy("createdAt", "desc")), (snap) => {
   allAnnouncements = snap.docs.map(d => ({ id: d.id, ...d.data() }));
   renderBoardView();
-  if (currentUser) renderAdminAllLists();
-});
-onSnapshot(query(collection(db, "qa_board"), orderBy("createdAt", "desc")), (snap) => {
-  allQaItems = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-  renderBoardView();
-  if (currentUser) renderAdminAllLists();
+  if (isAuthorizedAdmin(currentUser)) renderAdminAllLists();
 });
 onSnapshot(query(collection(db, "collections"), orderBy("createdAt", "desc")), (snap) => {
   allCollections = snap.docs.map(d => ({ id: d.id, ...d.data() }));
   renderCollectionView();
-  if (currentUser) renderAdminAllLists();
+  if (isAuthorizedAdmin(currentUser)) renderAdminAllLists();
 });
-
-let unsubInbox = null;
-function subscribeAdminInbox() {
-  if (unsubInbox) unsubInbox();
-  unsubInbox = onSnapshot(query(collection(db, "inbox"), orderBy("createdAt", "desc")), (snap) => {
-    allInboxMsgs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    if (currentUser) renderAdminAllLists();
-  });
-}
 
 Object.assign(window, {
   openSideMenu, closeSideMenu, switchMainView, openBookmarksFromMenu,
@@ -1796,13 +1901,13 @@ Object.assign(window, {
   handleSecretTap, onSearchInput, toggleCatDropdown, renderPosts, filterCat,
   toggleBookmark, reactToPost, openReader, closeReader, closeReaderOutside,
   changeFont, openArticleGemini, copyShareLink, openDirectGemini, loadMorePosts,
-  toggleAskForm, submitUserQuestion, toggleReplyBox, submitQaReply, filterCollection,
-  sendInboxMessage, loadUserInboxReplies, checkPass, closeLogin, handleImageUpload,
+  toggleAskForm, submitUserQuestion, toggleReplyBox, submitAdminQaReply, filterCollection,
+  sendInboxMessage, checkPass, closeLogin, handleImageUpload,
   publishPost, editPost, deletePost, saveBani, deleteBani, saveMenuTribute, deleteMenuTribute,
   saveAboutInfo, publishAd, deleteAd, publishCollection, deleteCollection,
   publishAnnouncement, togglePinAnnouncement, deleteAnnouncement,
-  approveQa, togglePinQa, deleteQa, replyToInbox, deleteInboxItem, deleteAllInbox,
-  hideAdmin, logoutAdmin, addCategory, removeCategory
+  approveQa, togglePinQa, deleteQa, deleteInboxItem, deleteAllInbox,
+  hideAdmin, logoutAdmin, addCategory, removeCategory, downloadBackupJson, updateCharCount
 });
 
 if (location.search.includes("admin")) showLogin();
@@ -1814,4 +1919,4 @@ renderPosts();
 </script>
 <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
 </body>
- </html>
+                                                                                                                                                                                                 </html>
