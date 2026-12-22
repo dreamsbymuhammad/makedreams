@@ -1,0 +1,38 @@
+{
+  "name": "Make Dreams - স্বপ্নীল যাত্রার সহায়িকা",
+  "short_name": "Make Dreams",
+  "description": "পড়াশোনা, উচ্চশিক্ষা, বিসিএস, চাকরি প্রস্তুতি, আন্তর্জাতিক বৃত্তি ও দ্বীনী জীবন গঠনের সহায়িকা প্ল্যাটফর্ম।",
+  "lang": "bn",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#fffdf7",
+  "theme_color": "#0d3b36",
+  "categories": [
+    "education",
+    "books",
+    "lifestyle"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
