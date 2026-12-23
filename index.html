@@ -589,7 +589,7 @@ body.dark .btn-remove-img { background: #3b1d1d; color: #fca5a5; border-color: #
   </div>
 </div>
 
-<footer><b>Make Dreams - স্বপ্নীল যাত্রার সহায়িকা</b><br>নিজের স্বপ্ন পূরণ করতে চাই (ইনশাআল্লাহ), পাশাপাশি অন্যের স্বপ্নযাত্রায় সহায়তা, উৎসাহ এবং পাথেয় যোগাতে চাই।<br><br>© 2026 Make Dreams by Mahmudul Hasan Muhammad | All Rights Reserved</footer>
+<footer><b>Make Dreams - স্বপ্নীল যাত্রার সহায়িকা</b><br>নিজের স্বপ্নটা পূরণ করতে চাই(ইনশাআল্লাহ)<br><br>© 2026 Make Dreams by Mahmudul Hasan Muhammad | All Rights Reserved</footer>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -1028,7 +1028,7 @@ function renderPosts() {
   const loadMoreBtn = document.getElementById("loadMoreBtn");
 
   if (filtered.length === 0) {
-    container.innerHTML = `<div style="text-align:center;padding:30px;color:var(--muted);">${currentCat === 'BOOKMARKS' ? 'এখনো কোনো লেখা সংরক্ষণ (বুকমার্ক) করা হয়নি।' : (cloudPosts.length === 0 ? 'এখনো কোনো লেখা প্রকাশিত হয়নি। অ্যাডমিন প্যানেল থেকে প্রথম লেখাটি প্রকাশ করুন।' : 'কোনো লেখা খুঁজে পাওয়া যায়নি।')}</div>`;
+    container.innerHTML = `<div style="text-align:center;padding:30px;color:var(--muted);">${currentCat === 'BOOKMARKS' ? 'এখনো কোনো লেখা সংরক্ষণ (বুকমার্ক) করা হয়নি।' : (cloudPosts.length === 0 ? 'লেখা লোড হচ্ছে....' : 'কোনো লেখা খুঁজে পাওয়া যায়নি।')}</div>`;
     loadMoreWrap.style.display = "none";
     return;
   }
