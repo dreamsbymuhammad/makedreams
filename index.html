@@ -17,7 +17,7 @@
 <style>
 :root {
   --bg: #fffdf7;
-  --card: #ffffff;
+  --card: #fcf8ee;
   --text: #18222f;
   --muted: #5a6577;
   --primary: #0d3b36;
@@ -175,7 +175,7 @@ body.dark .smart-link { color: #60a5fa; }
 .modal-overlay.open { display: block; }
 .modal-box { max-width: 740px; margin: 10px auto 30px; background: var(--card); color: var(--text); border-radius: 16px; padding: 20px; position: relative; box-shadow: 0 12px 35px rgba(0,0,0,0.3); }
 .modal-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px; gap: 8px; }
-.font-controls { display: flex; align-items: center; gap: 5px; }
+.font-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 .font-controls button { background: var(--primary-light); color: var(--primary); border: 0; padding: 5px 10px; border-radius: 6px; font-weight: 700; cursor: pointer; }
 .article-ai-btn { background: linear-gradient(135deg, #0d3b36, #1b6b61) !important; color: #ffd97d !important; border: 1px solid var(--accent) !important; font-size: 15px; padding: 4px 12px !important; border-radius: 20px !important; }
 .close-modal { background: #d32f2f; color: #fff; border: 0; padding: 5px 12px; border-radius: 6px; font-weight: 600; cursor: pointer; }
@@ -237,6 +237,12 @@ footer b { color: #f3c65f; font-size: 15px; }
 .img-action-row { display: flex; justify-content: center; margin: 6px 0; }
 .btn-remove-img { background: #fee2e2; color: #991b1b; border: 1px solid #ef4444; padding: 5px 12px; border-radius: 8px; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 body.dark .btn-remove-img { background: #3b1d1d; color: #fca5a5; border-color: #b91c1c; }
+.font-controls .tts-btn { font-size: 12.5px; }
+#mImg, .col-card img { cursor: zoom-in; }
+.lightbox { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.94); z-index: 200; align-items: center; justify-content: center; padding: 12px; overscroll-behavior: contain; touch-action: pinch-zoom; }
+.lightbox.open { display: flex; }
+.lightbox img { max-width: 100%; max-height: 100%; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.lightbox-close { position: absolute; top: 12px; right: 12px; z-index: 1; background: #d32f2f; color: #fff; border: 0; width: 40px; height: 40px; border-radius: 50%; font-size: 18px; font-weight: 700; cursor: pointer; }
 @media (max-width: 680px) { .board-grid { grid-template-columns: 1fr; } }
 @media (max-width: 540px) { .card, .ad-inner { flex-direction: column; } .card-img, .ad-img { width: 100%; height: 165px; } .bani-box { margin: 12px 14px 2px; } .rec-grid { grid-template-columns: 1fr; } }
 </style>
@@ -314,7 +320,7 @@ body.dark .btn-remove-img { background: #3b1d1d; color: #fca5a5; border-color: #
       <button class="cat-drop-btn" onclick="toggleCatDropdown(event)" id="catDropBtn">📂 ক্যাটাগরি বাছাই করুন ▼</button>
       <div class="cat-drop-list" id="catDropList"></div>
     </div>
-    <button class="notice-quick-btn" onclick="switchMainView('board')">📋 নোটিশ ও প্রশ্নোত্তর বোর্ড</button>
+    <button class="notice-quick-btn" onclick="toggleBoardView()">📋 নোটিশ ও প্রশ্নোত্তর বোর্ড</button>
   </div>
 </div>
 
@@ -423,10 +429,12 @@ body.dark .btn-remove-img { background: #3b1d1d; color: #fca5a5; border-color: #
         <button onclick="changeFont(-1)">A-</button>
         <button onclick="changeFont(1)">A+</button>
         <button class="article-ai-btn" onclick="openArticleGemini()">✨</button>
+        <button type="button" class="tts-btn" id="ttsPlayBtn" onclick="toggleReadAloud()">🔊 শুনুন</button>
+        <button type="button" class="tts-btn" id="ttsStopBtn" onclick="stopReading()">⏹ বন্ধ</button>
       </div>
       <button class="close-modal" onclick="closeReader()">বন্ধ করুন ✕</button>
     </div>
-    <img id="mImg" class="modal-banner" src="" alt="Cover">
+    <img id="mImg" class="modal-banner" src="" alt="Cover" onclick="openLightbox(this.currentSrc||this.src, this.alt)">
     <div class="meta" id="mMeta"></div>
     <h2 class="modal-title" id="mTitle"></h2>
     <div class="tags" id="mTags"></div>
@@ -441,6 +449,12 @@ body.dark .btn-remove-img { background: #3b1d1d; color: #fca5a5; border-color: #
 </div>
 
 <button class="ai-fab notranslate" onclick="openDirectGemini()">✨</button>
+
+<!-- Image Lightbox -->
+<div class="lightbox notranslate" id="lightbox" onclick="closeLightboxOutside(event)">
+  <button type="button" class="lightbox-close" onclick="closeLightbox()" aria-label="বন্ধ করুন">✕</button>
+  <img id="lightboxImg" alt="">
+</div>
 
 <!-- Admin Login Box -->
 <div id="loginBox" class="notranslate">
@@ -655,6 +669,14 @@ let unsubQaBoard = null;
 let unsubQaContacts = null;
 let unsubInbox = null;
 let initialUrlPostChecked = false;
+let currentView = "home";
+let readerRequest = 0;
+let ttsChunks = [];
+let ttsIndex = 0;
+let ttsState = "idle";
+let ttsRun = 0;
+let ttsUtterance = null;
+let cloudErrorTimer = null;
 
 function isAuthorizedAdmin(user) {
   return Boolean(user && ADMIN_UIDS.includes(user.uid));
@@ -678,7 +700,7 @@ function escapeHtml(str) {
 function isSafeImgUrl(url) {
   const u = String(url || "").trim();
   if (!u) return false;
-  if (/^https?:\/\/[^\s"'<>]+$/i.test(u)) return true;
+  if (/^https:\/\/[^\s"'<>]+$/i.test(u)) return true;
   if (/^data:image\/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(u)) return true;
   if (/^icons\/[A-Za-z0-9._-]+\.(?:png|jpe?g|webp|gif)$/i.test(u)) return true;
   return false;
@@ -707,7 +729,8 @@ function openSafeCollectionImg(url) {
   window.open(u, "_blank", "noopener,noreferrer");
 }
 function isValidGmail(email) {
-  return /^[a-zA-Z0-9._%+-]+@gmail\.com$/i.test((email || "").trim());
+  const e = (email || "").trim();
+  return e.length <= 100 && /^[a-z0-9._+-]+@gmail\.com$/i.test(e);
 }
 function updateCharCount(inputId, counterId, maxLen) {
   const el = document.getElementById(inputId);
@@ -721,7 +744,7 @@ function updateCharCount(inputId, counterId, maxLen) {
 /* Smart Link & Social Icon Formatter */
 function getSocialPillHtml(url, customLabel) {
   const trimmed = String(url || "").trim();
-  if (!/^https?:\/\/[^\s"'<>]+$/i.test(trimmed)) {
+  if (!/^https:\/\/[^\s"'<>]+$/i.test(trimmed)) {
     return escapeHtml(customLabel || trimmed);
   }
   const cleanUrl = escapeHtml(trimmed);
@@ -835,8 +858,20 @@ function closeSideMenu() {
   document.getElementById("sideDrawer").classList.remove("open");
   document.getElementById("drawerBackdrop").classList.remove("open");
 }
-function switchMainView(viewName) {
+function switchMainView(viewName, fromHistory = false) {
   closeSideMenu();
+  if (!fromHistory && viewName !== currentView) {
+    try {
+      if (viewName === "home") {
+        if (history.state && history.state.view && history.state.view !== "home") history.back();
+      } else if (currentView === "home") {
+        history.pushState({ view: viewName, rd: 0 }, "");
+      } else {
+        history.replaceState({ view: viewName, rd: 0 }, "");
+      }
+    } catch (e) {}
+  }
+  currentView = viewName;
   document.getElementById("homeView").style.display = viewName === "home" ? "block" : "none";
   ["boardView", "collectionView", "inboxView", "aboutView"].forEach(id => {
     document.getElementById(id).classList.remove("active");
@@ -862,6 +897,139 @@ function switchMainView(viewName) {
     document.getElementById("nav-about").classList.add("active-nav");
   }
   window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function toggleBoardView() {
+  switchMainView(currentView === "board" ? "home" : "board");
+}
+
+/* Image Lightbox */
+function openLightbox(src, alt) {
+  const box = document.getElementById("lightbox");
+  if (!src || box.classList.contains("open")) return;
+  const img = document.getElementById("lightboxImg");
+  img.src = src;
+  img.alt = alt || "";
+  box.classList.add("open");
+  document.body.style.overflow = "hidden";
+  try { history.pushState({ ...(history.state || {}), lb: true }, ""); } catch (e) {}
+}
+function hideLightbox() {
+  const box = document.getElementById("lightbox");
+  if (!box.classList.contains("open")) return false;
+  box.classList.remove("open");
+  document.getElementById("lightboxImg").removeAttribute("src");
+  document.body.style.overflow = document.getElementById("readerModal").classList.contains("open") ? "hidden" : "";
+  return true;
+}
+function closeLightbox() {
+  if (hideLightbox() && history.state && history.state.lb) history.back();
+}
+function closeLightboxOutside(e) { if (e.target.id === "lightbox") closeLightbox(); }
+
+/* Read Aloud */
+function updateTtsButtons() {
+  const btn = document.getElementById("ttsPlayBtn");
+  btn.innerText = ttsState === "playing" ? "⏸ বিরতি" : (ttsState === "paused" ? "▶ আবার শুনুন" : "🔊 শুনুন");
+}
+function buildTtsChunks() {
+  const copy = document.getElementById("mContent").cloneNode(true);
+  copy.querySelectorAll(".inline-related").forEach(el => el.remove());
+  const blocks = [document.getElementById("mTitle").textContent, ...Array.from(copy.children).map(el => el.textContent)];
+  const chunks = [];
+  blocks.forEach(block => {
+    const clean = String(block || "").replace(/https?:\/\/\S+/g, " ").replace(/\s+/g, " ").trim();
+    (clean.match(/[^।.!?؟]+[।.!?؟]*/g) || []).forEach(sentence => {
+      let part = "";
+      sentence.trim().split(" ").forEach(word => {
+        if (part && (part + " " + word).length > 160) { chunks.push(part); part = word; }
+        else part = part ? part + " " + word : word;
+      });
+      if (part) chunks.push(part);
+    });
+  });
+  return chunks;
+}
+function getTtsLang(text) {
+  if (isMostlyArabic(text)) return "ar-SA";
+  if (/[\u0980-\u09FF]/.test(text)) return "bn-BD";
+  if (/[\u0900-\u097F]/.test(text)) return "hi-IN";
+  return "en-US";
+}
+function speakNextChunk(run) {
+  if (run !== ttsRun || ttsState !== "playing") return;
+  if (ttsIndex >= ttsChunks.length) { stopReading(); return; }
+  const u = new SpeechSynthesisUtterance(ttsChunks[ttsIndex]);
+  u.lang = getTtsLang(ttsChunks[ttsIndex]);
+  const prefix = u.lang.slice(0, 2);
+  const voice = window.speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith(prefix));
+  if (voice) u.voice = voice;
+  u.rate = 0.95;
+  u.onend = () => { if (run === ttsRun) { ttsIndex++; speakNextChunk(run); } };
+  u.onerror = (e) => {
+    if (run !== ttsRun) return;
+    console.warn("Read aloud error:", e.error);
+    stopReading();
+    alert("পড়ে শোনানো যাচ্ছে না। ফোনের Text-to-speech সেটিংসে বাংলা ভয়েস আছে কিনা দেখুন।");
+  };
+  ttsUtterance = u;
+  window.speechSynthesis.speak(u);
+}
+function toggleReadAloud() {
+  if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+    alert("দুঃখিত, এই ব্রাউজারে পড়ে শোনানোর সুবিধা নেই। Chrome দিয়ে চেষ্টা করুন।");
+    return;
+  }
+  if (ttsState === "playing") {
+    // অ্যান্ড্রয়েডে pause() ঠিকমতো কাজ করে না, তাই থামিয়ে অবস্থান মনে রাখা হয়
+    ttsState = "paused";
+    ttsRun++;
+    window.speechSynthesis.cancel();
+  } else {
+    if (ttsState === "idle") {
+      ttsChunks = buildTtsChunks();
+      ttsIndex = 0;
+      const voices = window.speechSynthesis.getVoices();
+      if (voices.length && getTtsLang(ttsChunks.join(" ")) === "bn-BD" && !voices.some(v => v.lang.toLowerCase().startsWith("bn"))) {
+        alert("এই ডিভাইসে বাংলা ভয়েস পাওয়া যায়নি, তাই পড়া ঠিকমতো শোনা নাও যেতে পারে।");
+      }
+    }
+    ttsState = "playing";
+    window.speechSynthesis.cancel();
+    speakNextChunk(++ttsRun);
+  }
+  updateTtsButtons();
+}
+function stopReading() {
+  ttsRun++;
+  ttsState = "idle";
+  ttsChunks = [];
+  ttsIndex = 0;
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  updateTtsButtons();
+}
+window.addEventListener("pagehide", () => { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); });
+
+/* Cloud Listener Errors */
+function showCloudError(message) {
+  let box = document.getElementById("cloudErrorBox");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "cloudErrorBox";
+    box.className = "notranslate";
+    box.style.cssText = "position:fixed;left:12px;right:80px;bottom:20px;z-index:210;background:#b91c1c;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;max-width:420px;";
+    document.body.appendChild(box);
+  }
+  box.textContent = "⚠️ " + message;
+  box.style.display = "block";
+  clearTimeout(cloudErrorTimer);
+  cloudErrorTimer = setTimeout(() => { box.style.display = "none"; }, 6000);
+}
+function listenError(name, message) {
+  return (err) => {
+    console.error(`[${name}] listener error:`, err.code, err.message);
+    if (message) showCloudError(message);
+  };
 }
 
 function openBookmarksFromMenu() {
@@ -1077,8 +1245,8 @@ function renderPosts() {
               <button class="react-btn ${myVote === 'dislike' ? 'voted-dislike' : ''}" onclick="reactToPost('${safeId}', 'dislike', event)">👎 ${dislikeCount}</button>
             </div>
             <div class="share">
-              <a class="fb" href="https://www.facebook.com/sharer/sharer.php?u=${shareUrl}" target="_blank" rel="noopener">Facebook</a>
-              <a class="wa" href="https://wa.me/?text=${shareText}" target="_blank" rel="noopener">WhatsApp</a>
+              <a class="fb" href="https://www.facebook.com/sharer/sharer.php?u=${shareUrl}" target="_blank" rel="noopener noreferrer">Facebook</a>
+              <a class="wa" href="https://wa.me/?text=${shareText}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
               <button class="cp" data-title="${safeTitle}" onclick="copyShareLink(this.dataset.title, '${safeId}')">Copy</button>
             </div>
           </div>
@@ -1150,6 +1318,7 @@ function updateModalReactionButtons(p) {
 
 async function openReader(postId, skipHistory = false) {
   if (!isSafeDocId(postId)) return;
+  const requestId = ++readerRequest;
   const allPosts = getActivePosts();
   let p = allPosts.find(item => item.id === postId);
   if (!p) {
@@ -1158,11 +1327,13 @@ async function openReader(postId, skipHistory = false) {
       if (snap.exists()) p = { id: snap.id, ...snap.data() };
     } catch (e) {}
   }
-  if (!p) return;
+  if (!p || requestId !== readerRequest) return;
+  stopReading();
   currentOpenPost = p;
 
   if (!skipHistory) {
-    try { history.pushState({ postId: p.id }, "", "?post=" + encodeURIComponent(p.id)); } catch (e) {}
+    const depth = ((history.state && history.state.rd) || 0) + 1;
+    try { history.pushState({ view: currentView, postId: p.id, rd: depth }, "", "?post=" + encodeURIComponent(p.id)); } catch (e) {}
   }
 
   const others = allPosts.filter(item => item.id !== p.id);
@@ -1176,7 +1347,9 @@ async function openReader(postId, skipHistory = false) {
     relatedList = relatedList.slice(0, 3);
   }
 
-  document.getElementById("mImg").src = safeImgSrc(p.img);
+  const mImg = document.getElementById("mImg");
+  mImg.onerror = () => { mImg.onerror = null; mImg.src = DEFAULT_IMG; };
+  mImg.src = safeImgSrc(p.img);
   document.getElementById("mMeta").innerHTML = `<span>📅 ${escapeHtml(p.date)} • ⏱ ${calcReadTime(p.content)}</span>`;
   document.getElementById("mTitle").innerText = p.title;
   document.getElementById("mTags").innerHTML = pCats.map(t => `<span>#${escapeHtml(t)}</span>`).join("");
@@ -1224,11 +1397,17 @@ async function openReader(postId, skipHistory = false) {
 }
 
 function closeReader(skipHistory = false) {
+  readerRequest++;
+  stopReading();
   document.getElementById("readerModal").classList.remove("open");
   document.body.style.overflow = "";
   currentOpenPost = null;
-  if (!skipHistory && location.search.includes("post=")) {
-    try { history.pushState(null, "", window.location.pathname); } catch (e) {}
+  if (!skipHistory) {
+    const depth = (history.state && history.state.rd) || 0;
+    try {
+      if (depth > 0) history.go(-depth);
+      else if (location.search.includes("post=")) history.replaceState({ view: currentView, rd: 0 }, "", window.location.pathname);
+    } catch (e) {}
   }
 }
 function closeReaderOutside(e) { if (e.target.id === "readerModal") closeReader(); }
@@ -1238,11 +1417,14 @@ function copyShareLink(title, postId) {
   if (navigator.clipboard) navigator.clipboard.writeText(`${title} - Make Dreams\n${link}`).then(() => alert("লেখার লিংক কপি হয়েছে!"));
 }
 
-window.addEventListener("popstate", () => {
-  const params = new URLSearchParams(window.location.search);
-  const pid = params.get("post");
-  if (pid) openReader(pid, true);
-  else closeReader(true);
+window.addEventListener("popstate", (e) => {
+  const state = e.state || {};
+  if (!state.lb) hideLightbox();
+  const view = state.view || "home";
+  if (view !== currentView) switchMainView(view, true);
+  const pid = new URLSearchParams(window.location.search).get("post");
+  if (!pid) closeReader(true);
+  else if (!currentOpenPost || currentOpenPost.id !== pid) openReader(pid, true);
 });
 
 document.addEventListener("copy", function(e) {
@@ -1297,7 +1479,9 @@ async function submitUserQuestion() {
     document.getElementById("askQuestionForm").style.display = "none";
     alert("✅ আপনার প্রশ্ন জমা হয়েছে! অ্যাডমিন অনুমোদন করলে এটি বোর্ডে দেখা যাবে।");
   } catch (err) {
-    alert("সমস্যা হয়েছে: " + err.message);
+    alert(err.code === "permission-denied"
+      ? "প্রশ্ন জমা হয়নি। আপনার ফোনের তারিখ-সময় ও জিমেইল ঠিক আছে কিনা দেখে আবার চেষ্টা করুন।"
+      : "সমস্যা হয়েছে: " + err.message);
   } finally {
     btn.disabled = false;
     btn.innerText = "প্রশ্ন জমা দিন";
@@ -1385,7 +1569,7 @@ function renderCollectionView() {
     : list.map(c => {
       const colId = isSafeDocId(c.id) ? c.id : "";
       const imgTag = c.img && isSafeImgUrl(c.img)
-        ? `<img src="${escapeHtml(safeImgSrc(c.img))}" onerror="this.src='${DEFAULT_IMG}'" onclick="${colId ? `const item=allCollections.find(x=>x.id==='${colId}');if(item)openSafeCollectionImg(item.img);` : `openSafeCollectionImg(this.currentSrc||this.src);`}" alt="${escapeHtml(c.title)}">`
+        ? `<img src="${escapeHtml(safeImgSrc(c.img))}" onerror="this.onerror=null;this.src='${DEFAULT_IMG}'" onclick="openLightbox(this.currentSrc||this.src, this.alt)" alt="${escapeHtml(c.title)}">`
         : "";
       return `
       <div class="col-card">
@@ -1426,7 +1610,9 @@ async function sendInboxMessage() {
     updateCharCount("inbMsg", "inbCharCount", 750);
     alert("✅ আপনার বার্তা গোপনে অ্যাডমিনের কাছে পৌঁছে গেছে! আপনার জিমেইলে উত্তর আসতেও পারে।");
   } catch (err) {
-    alert("বার্তা পাঠাতে সমস্যা হয়েছে: " + err.message);
+    alert(err.code === "permission-denied"
+      ? "বার্তা পাঠানো যায়নি। আপনার ফোনের তারিখ-সময় ও জিমেইল ঠিক আছে কিনা দেখে আবার চেষ্টা করুন।"
+      : "বার্তা পাঠাতে সমস্যা হয়েছে: " + err.message);
   } finally {
     btn.disabled = false;
     btn.innerText = "বার্তা পাঠান";
@@ -1798,10 +1984,17 @@ async function deleteInboxItem(id) {
 async function deleteAllInbox() {
   if (!isAuthorizedAdmin(currentUser) || allInboxMsgs.length === 0) return;
   if (!confirm(`আপনি কি নিশ্চিতভাবে সবগুলো (${allInboxMsgs.length}টি) মেসেজ মুছে সার্ভার খালি করতে চান?`)) return;
-  for (const m of allInboxMsgs) {
-    if (isSafeDocId(m.id)) await deleteDoc(doc(db, "inbox", m.id));
+  const ids = allInboxMsgs.map(m => m.id).filter(isSafeDocId);
+  try {
+    for (let i = 0; i < ids.length; i += 500) {
+      const batch = writeBatch(db);
+      ids.slice(i, i + 500).forEach(id => batch.delete(doc(db, "inbox", id)));
+      await batch.commit();
+    }
+    alert("✅ সব মেসেজ মুছে ফেলা হয়েছে!");
+  } catch (err) {
+    alert("মেসেজ মুছতে সমস্যা হয়েছে: " + err.message);
   }
-  alert("✅ সব মেসেজ মুছে ফেলা হয়েছে!");
 }
 
 /* Category Admin Functions */
@@ -1925,7 +2118,7 @@ function renderAdminAllLists() {
           <div style="width:100%;display:flex;justify-content:space-between;gap:6px;">
             <div><b>${escapeHtml(m.name)}</b> • <span style="color:var(--primary);">${escapeHtml(m.email)}</span></div>
             <div style="display:flex;gap:4px;flex-shrink:0;">
-              <a style="background:#2563eb;" href="mailto:${escapeHtml(m.email)}?subject=${mailSubject}&body=${mailBody}">Gmail-এ উত্তর</a>
+              <a style="background:#2563eb;" href="mailto:${encodeURIComponent(m.email)}?subject=${mailSubject}&body=${mailBody}">Gmail-এ উত্তর</a>
               <button style="background:#d32f2f;" onclick="deleteInboxItem('${safeId}')">মুছুন</button>
             </div>
           </div>
@@ -1973,6 +2166,9 @@ function subscribeQaBoard(isAdmin) {
     allQaItems = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     renderBoardView();
     if (isAuthorizedAdmin(currentUser)) renderAdminAllLists();
+  }, (err) => {
+    // লগআউটের মুহূর্তের অনুমতি-ত্রুটি পাঠককে দেখানোর দরকার নেই
+    listenError("qa_board", isAdmin && !auth.currentUser ? "" : "প্রশ্নোত্তর লোড করা যায়নি।")(err);
   });
 }
 
@@ -1981,13 +2177,13 @@ function subscribeAdminData() {
   unsubInbox = onSnapshot(query(collection(db, "inbox"), orderBy("createdAt", "desc")), (snap) => {
     allInboxMsgs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     if (isAuthorizedAdmin(currentUser)) renderAdminAllLists();
-  });
+  }, listenError("inbox", "ইনবক্স লোড করা যায়নি।"));
   if (unsubQaContacts) unsubQaContacts();
   unsubQaContacts = onSnapshot(collection(db, "qa_contacts"), (snap) => {
     qaContactsMap = {};
     snap.docs.forEach(d => { qaContactsMap[d.id] = d.data().email || ""; });
     if (isAuthorizedAdmin(currentUser)) renderAdminAllLists();
-  });
+  }, listenError("qa_contacts", "প্রশ্নকর্তাদের ইমেইল লোড করা যায়নি।"));
 }
 
 onAuthStateChanged(auth, (user) => {
@@ -2038,7 +2234,8 @@ function subscribeToPosts() {
     }
     if (isAuthorizedAdmin(currentUser)) renderAdminAllLists();
     checkInitialSharedPost();
-  }, () => {
+  }, (err) => {
+    console.error("[posts] listener error:", err.code, err.message);
     document.getElementById("cloudStatus").innerText = "☁️ অফলাইন মোড";
     renderPosts();
     checkInitialSharedPost();
@@ -2050,40 +2247,40 @@ subscribeQaBoard(false);
 onSnapshot(doc(db, "settings", "bani"), (snap) => {
   if (snap.exists() && typeof snap.data().text === "string") currentBani = snap.data().text;
   renderBani();
-});
+}, listenError("settings/bani"));
 onSnapshot(doc(db, "settings", "menuTribute"), (snap) => {
   if (snap.exists() && typeof snap.data().text === "string") currentMenuTribute = snap.data().text;
   renderMenuTribute();
-});
+}, listenError("settings/menuTribute"));
 onSnapshot(doc(db, "settings", "about"), (snap) => {
   if (snap.exists()) {
     aboutData = { title: snap.data().title || aboutData.title, content: snap.data().content || aboutData.content };
   }
   renderAboutView();
-});
+}, listenError("settings/about"));
 onSnapshot(doc(db, "settings", "config"), (snap) => {
   if (snap.exists() && Array.isArray(snap.data().categories) && snap.data().categories.length > 0) {
     categories = snap.data().categories;
     renderNav();
     renderPosts();
   }
-});
+}, listenError("settings/config"));
 onSnapshot(query(collection(db, "ads"), orderBy("createdAt", "desc")), (snap) => {
   allAds = snap.docs.map(d => ({ id: d.id, ...d.data() }));
   renderTopAds();
   renderPosts();
   if (isAuthorizedAdmin(currentUser)) renderAdminAllLists();
-});
+}, listenError("ads"));
 onSnapshot(query(collection(db, "announcements"), orderBy("createdAt", "desc")), (snap) => {
   allAnnouncements = snap.docs.map(d => ({ id: d.id, ...d.data() }));
   renderBoardView();
   if (isAuthorizedAdmin(currentUser)) renderAdminAllLists();
-});
+}, listenError("announcements", "ঘোষণা লোড করা যায়নি।"));
 onSnapshot(query(collection(db, "collections"), orderBy("createdAt", "desc")), (snap) => {
   allCollections = snap.docs.map(d => ({ id: d.id, ...d.data() }));
   renderCollectionView();
   if (isAuthorizedAdmin(currentUser)) renderAdminAllLists();
-});
+}, listenError("collections", "সংগ্রহ লোড করা যায়নি।"));
 
 Object.assign(window, {
   openSideMenu, closeSideMenu, switchMainView, openBookmarksFromMenu,
@@ -2099,8 +2296,18 @@ Object.assign(window, {
   approveQa, togglePinQa, deleteQa, deleteInboxItem, deleteAllInbox,
   hideAdmin, logoutAdmin, addCategory, removeCategory, downloadBackupJson, updateCharCount,
   insertFormatTag, removePostImage, onPostImgUrlInput, isSafeImgUrl, safeImgSrc, openSafeCollectionImg,
-  isMostlyArabic, wrapArabicInline
+  isMostlyArabic, wrapArabicInline,
+  toggleBoardView, openLightbox, closeLightbox, closeLightboxOutside, toggleReadAloud, stopReading
 });
+
+const startPostId = new URLSearchParams(location.search).get("post");
+if (startPostId && isSafeDocId(startPostId)) {
+  // শেয়ার লিংক থেকে এলেও ব্যাক চাপলে হোমে ফেরে
+  history.replaceState({ view: "home", rd: 0 }, "", location.pathname);
+  history.pushState({ view: "home", postId: startPostId, rd: 1 }, "", "?post=" + encodeURIComponent(startPostId));
+} else {
+  history.replaceState({ view: "home", rd: 0 }, "");
+}
 
 if (location.search.includes("admin")) showLogin();
 renderNav();
