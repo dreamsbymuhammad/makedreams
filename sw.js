@@ -1,4 +1,4 @@
-const CACHE_NAME = "make-dreams-v4";
+const CACHE_NAME = "make-dreams-v5";
 const APP_SHELL = [
   "./",
   "./index.html",
